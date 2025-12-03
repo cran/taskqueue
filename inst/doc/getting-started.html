@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Getting Started with taskqueue</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Getting Started with taskqueue</h1>
+
+
+
+<div id="introduction" class="section level2">
+<h2>Introduction</h2>
+<p><code>taskqueue</code> is an R package for asynchronous parallel
+computing based on PostgreSQL database. It is designed to dynamically
+allocate tasks to workers, efficiently utilizing all available computing
+resources until all tasks are completed.</p>
+<p>This package is suitable for <a href="https://en.wikipedia.org/wiki/Embarrassingly_parallel">Embarrassingly
+parallel</a> problems - parallel computing without any communication
+among parallel tasks.</p>
+</div>
+<div id="prerequisites" class="section level2">
+<h2>Prerequisites</h2>
+<p>Before using <code>taskqueue</code>, ensure you have:</p>
+<ol style="list-style-type: decimal">
+<li>PostgreSQL installed and configured (see <a href="postgresql-setup.html">PostgreSQL Setup</a> vignette)</li>
+<li>SSH access configured for remote resources (see <a href="ssh-setup.html">SSH Setup</a> vignette)</li>
+</ol>
+</div>
+<div id="installation" class="section level2">
+<h2>Installation</h2>
+<p>Install the development version from GitHub:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">&#39;byzheng/taskqueue&#39;</span>)</span></code></pre></div>
+</div>
+<div id="basic-workflow" class="section level2">
+<h2>Basic Workflow</h2>
+<div id="initialize-database" class="section level3">
+<h3>1. Initialize Database</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(taskqueue)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co"># Initialize the database structure</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">db_init</span>()</span></code></pre></div>
+</div>
+<div id="define-a-resource" class="section level3">
+<h3>2. Define a Resource</h3>
+<p>A computing resource is a facility/computer that can run multiple
+jobs/workers.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">resource_add</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">&quot;hpc&quot;</span>, </span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;slurm&quot;</span>, </span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">host =</span> <span class="st">&quot;hpc.example.com&quot;</span>, </span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">nodename =</span> <span class="st">&quot;hpc&quot;</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="at">workers =</span> <span class="dv">500</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="at">log_folder =</span> <span class="st">&quot;/home/user/log_folder/&quot;</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>)</span></code></pre></div>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>name</code>: Resource name</li>
+<li><code>type</code>: Resource type (currently only <code>slurm</code>
+is supported)</li>
+<li><code>host</code>: Network name to access the resource</li>
+<li><code>nodename</code>: Obtained by <code>Sys.info()</code> on the
+resource</li>
+<li><code>workers</code>: Maximum number of available cores</li>
+<li><code>log_folder</code>: Folder to store log files (important for
+troubleshooting)</li>
+</ul>
+<p><strong>Note:</strong> <code>log_folder</code> is split by project.
+It’s better to use a high-speed hard drive due to frequent I/O
+operations.</p>
+</div>
+<div id="create-a-project" class="section level3">
+<h3>3. Create a Project</h3>
+<p><code>taskqueue</code> manages tasks by project. Each project has its
+own resources, working directory, runtime requirements, and
+configurations.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Create a project with common requirements</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">project_add</span>(<span class="st">&quot;test_project&quot;</span>, <span class="at">memory =</span> <span class="dv">20</span>)</span></code></pre></div>
+</div>
+<div id="assign-resource-to-project" class="section level3">
+<h3>4. Assign Resource to Project</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">project_resource_add</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">project =</span> <span class="st">&quot;test_project&quot;</span>, </span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">resource =</span> <span class="st">&quot;hpc&quot;</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="add-tasks" class="section level3">
+<h3>5. Add Tasks</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Add 100 tasks to the project</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">task_add</span>(<span class="st">&quot;test_project&quot;</span>, <span class="at">num =</span> <span class="dv">100</span>, <span class="at">clean =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+<div id="develop-your-worker-function" class="section level3">
+<h3>6. Develop Your Worker Function</h3>
+<p>Create a function that:</p>
+<ul>
+<li>Takes task <code>id</code> as the first argument</li>
+<li>Expects no return values</li>
+<li>Saves final output to the file system</li>
+<li>Checks whether the task is already finished</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">library</span>(taskqueue)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>fun_test <span class="ot">&lt;-</span> <span class="cf">function</span>(i) {</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="co"># Check output file</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  out_file <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;%s.Rds&quot;</span>, i)</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(out_file)) {</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>    <span class="fu">return</span>()</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  }</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  </span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>  <span class="co"># Perform the actual computing</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>  <span class="co"># ... your computation here ...</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>  </span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>  <span class="co"># Save final output</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>  <span class="fu">saveRDS</span>(i, out_file)</span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>}</span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co"># Test locally</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="fu">worker</span>(<span class="st">&quot;test_project&quot;</span>, fun_test)</span></code></pre></div>
+</div>
+<div id="deploy-to-hpc" class="section level3">
+<h3>7. Deploy to HPC</h3>
+<p>After developing and testing your function, save it to a file (e.g.,
+<code>rcode.R</code>) and deploy to your HPC resource:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># Reset task status (if needed)</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">project_reset</span>(<span class="st">&quot;test_project&quot;</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co"># Start the project</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="fu">project_start</span>(<span class="st">&quot;test_project&quot;</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co"># Schedule tasks on slurm resource</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="fu">worker_slurm</span>(<span class="st">&quot;test_project&quot;</span>, <span class="st">&quot;hpc&quot;</span>, <span class="st">&quot;rcode.R&quot;</span>, <span class="at">modules =</span> <span class="st">&quot;sqlite/3.43.1&quot;</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co"># Check task status</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="fu">task_status</span>(<span class="st">&quot;test_project&quot;</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co"># Stop the project when done</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="fu">project_stop</span>(<span class="st">&quot;test_project&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div id="task-status" class="section level2">
+<h2>Task Status</h2>
+<p>Each task has one of four statuses:</p>
+<ul>
+<li><strong><code>idle</code></strong>: Task is not running</li>
+<li><strong><code>working</code></strong>: Task is currently running on
+a worker</li>
+<li><strong><code>failed</code></strong>: Task failed for some reason
+(check the log folder for troubleshooting)</li>
+<li><strong><code>finished</code></strong>: Task completed without
+errors</li>
+</ul>
+</div>
+<div id="common-operations" class="section level2">
+<h2>Common Operations</h2>
+<div id="check-task-status" class="section level3">
+<h3>Check Task Status</h3>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">task_status</span>(<span class="st">&quot;test_project&quot;</span>)</span></code></pre></div>
+</div>
+<div id="reset-tasks" class="section level3">
+<h3>Reset Tasks</h3>
+<p>Reset all tasks in a project:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">project_reset</span>(<span class="st">&quot;test_project&quot;</span>)</span></code></pre></div>
+<p>Reset only failed or working tasks:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">project_reset</span>(<span class="st">&quot;test_project&quot;</span>, <span class="at">status =</span> <span class="st">&quot;failed&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">project_reset</span>(<span class="st">&quot;test_project&quot;</span>, <span class="at">status =</span> <span class="st">&quot;working&quot;</span>)</span></code></pre></div>
+</div>
+<div id="manage-projects" class="section level3">
+<h3>Manage Projects</h3>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># List all projects</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">project_list</span>()</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co"># Get project details</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="fu">project_get</span>(<span class="st">&quot;test_project&quot;</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co"># Delete a project</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="fu">project_delete</span>(<span class="st">&quot;test_project&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div id="example-complete-workflow" class="section level2">
+<h2>Example: Complete Workflow</h2>
+<p>Here’s a complete example of using <code>taskqueue</code>:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">library</span>(taskqueue)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co"># 1. Initialize database (first time only)</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="fu">db_init</span>()</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co"># 2. Add resource</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="fu">resource_add</span>(</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">&quot;my_hpc&quot;</span>, </span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;slurm&quot;</span>,</span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a>  <span class="at">host =</span> <span class="st">&quot;hpc.university.edu&quot;</span>,</span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>  <span class="at">nodename =</span> <span class="st">&quot;hpc&quot;</span>,</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>  <span class="at">workers =</span> <span class="dv">200</span>,</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a>  <span class="at">log_folder =</span> <span class="st">&quot;/home/user/taskqueue_logs/&quot;</span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a>)</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a></span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a><span class="co"># 3. Create project</span></span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a><span class="fu">project_add</span>(<span class="st">&quot;simulation_study&quot;</span>, <span class="at">memory =</span> <span class="dv">16</span>)</span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a></span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a><span class="co"># 4. Assign resource to project</span></span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a><span class="fu">project_resource_add</span>(<span class="at">project =</span> <span class="st">&quot;simulation_study&quot;</span>, <span class="at">resource =</span> <span class="st">&quot;my_hpc&quot;</span>)</span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a></span>
+<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a><span class="co"># 5. Add tasks</span></span>
+<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a><span class="fu">task_add</span>(<span class="st">&quot;simulation_study&quot;</span>, <span class="at">num =</span> <span class="dv">1000</span>, <span class="at">clean =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a></span>
+<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a><span class="co"># 6. Create worker function (save as worker_script.R)</span></span>
+<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a><span class="fu">library</span>(taskqueue)</span>
+<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a></span>
+<span id="cb13-28"><a href="#cb13-28" tabindex="-1"></a>run_simulation <span class="ot">&lt;-</span> <span class="cf">function</span>(task_id) {</span>
+<span id="cb13-29"><a href="#cb13-29" tabindex="-1"></a>    out_file <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;results/sim_%04d.Rds&quot;</span>, task_id)</span>
+<span id="cb13-30"><a href="#cb13-30" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">file.exists</span>(out_file)) <span class="fu">return</span>()</span>
+<span id="cb13-31"><a href="#cb13-31" tabindex="-1"></a>    </span>
+<span id="cb13-32"><a href="#cb13-32" tabindex="-1"></a>    <span class="co"># Run your simulation</span></span>
+<span id="cb13-33"><a href="#cb13-33" tabindex="-1"></a>    result <span class="ot">&lt;-</span> <span class="fu">your_simulation_function</span>(task_id)</span>
+<span id="cb13-34"><a href="#cb13-34" tabindex="-1"></a>    </span>
+<span id="cb13-35"><a href="#cb13-35" tabindex="-1"></a>    <span class="co"># Save results</span></span>
+<span id="cb13-36"><a href="#cb13-36" tabindex="-1"></a>    <span class="fu">saveRDS</span>(result, out_file)</span>
+<span id="cb13-37"><a href="#cb13-37" tabindex="-1"></a>}</span>
+<span id="cb13-38"><a href="#cb13-38" tabindex="-1"></a></span>
+<span id="cb13-39"><a href="#cb13-39" tabindex="-1"></a><span class="fu">worker</span>(<span class="st">&quot;simulation_study&quot;</span>, run_simulation)</span>
+<span id="cb13-40"><a href="#cb13-40" tabindex="-1"></a></span>
+<span id="cb13-41"><a href="#cb13-41" tabindex="-1"></a><span class="co"># 7. Deploy to HPC</span></span>
+<span id="cb13-42"><a href="#cb13-42" tabindex="-1"></a><span class="fu">project_start</span>(<span class="st">&quot;simulation_study&quot;</span>)</span>
+<span id="cb13-43"><a href="#cb13-43" tabindex="-1"></a><span class="fu">worker_slurm</span>(<span class="st">&quot;simulation_study&quot;</span>, <span class="st">&quot;my_hpc&quot;</span>, <span class="st">&quot;worker_script.R&quot;</span>)</span>
+<span id="cb13-44"><a href="#cb13-44" tabindex="-1"></a></span>
+<span id="cb13-45"><a href="#cb13-45" tabindex="-1"></a><span class="co"># 8. Monitor progress</span></span>
+<span id="cb13-46"><a href="#cb13-46" tabindex="-1"></a><span class="fu">task_status</span>(<span class="st">&quot;simulation_study&quot;</span>)</span>
+<span id="cb13-47"><a href="#cb13-47" tabindex="-1"></a></span>
+<span id="cb13-48"><a href="#cb13-48" tabindex="-1"></a><span class="co"># 9. Stop when complete</span></span>
+<span id="cb13-49"><a href="#cb13-49" tabindex="-1"></a><span class="fu">project_stop</span>(<span class="st">&quot;simulation_study&quot;</span>)</span></code></pre></div>
+</div>
+<div id="tips" class="section level2">
+<h2>Tips</h2>
+<ol style="list-style-type: decimal">
+<li><strong>Test Locally First</strong>: Always test your worker
+function locally with <code>worker()</code> before deploying to HPC</li>
+<li><strong>Check Logs</strong>: If tasks fail, check the log folder for
+error messages</li>
+<li><strong>Idempotent Functions</strong>: Make your worker functions
+idempotent (can be run multiple times safely) by checking if output
+already exists</li>
+<li><strong>Resource Monitoring</strong>: Use <code>task_status()</code>
+regularly to monitor progress</li>
+<li><strong>Clean Start</strong>: Use <code>project_reset()</code> to
+restart failed tasks</li>
+</ol>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
